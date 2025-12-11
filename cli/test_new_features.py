@@ -97,7 +97,7 @@ def test_cli_initialization():
     
     cli = ChatCLI()
     
-    assert cli.auto_mode == False, "Auto mode should be disabled by default"
+    assert not cli.auto_mode, "Auto mode should be disabled by default"
     assert cli.language == 'zh', "Default language should be zh"
     assert cli.auto_rounds == 3, "Default auto rounds should be 3"
     

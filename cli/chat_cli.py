@@ -33,6 +33,14 @@ LANGUAGES = {
     'fr': 'Français'
 }
 
+# Auto conversation mode constants
+RANDOM_PARTICIPATION_CHANCE = 0.3  # 30% chance for inactive agents to join
+ASK_USER_CHANCE = 0.6  # 60% chance to ask user for input after discussion
+USER_MENTION_CHANCE = 0.7  # 70% chance to @ user when asking
+
+# Regex pattern for @ mentions: matches @"quoted name" or @unquoted_name
+MENTION_PATTERN = r'@"([^"]+)"|@(\S+)'
+
 
 class ChatCLI:
     """CLI interface for the multi-agent chat."""
@@ -205,9 +213,7 @@ Just type your message to join the conversation!
     
     def extract_mentions(self, text: str) -> Set[str]:
         """Extract @mentions from text."""
-        # Match @"name with spaces" or @name_without_spaces
-        pattern = r'@"([^"]+)"|@(\S+)'
-        matches = re.findall(pattern, text)
+        matches = re.findall(MENTION_PATTERN, text)
         mentions = set()
         for match in matches:
             # match is a tuple, get the non-empty group
@@ -247,7 +253,7 @@ Just type your message to join the conversation!
                 speakers = random.sample(agent_list, num_speakers)
             
             # Add some randomness - occasionally let inactive agents join
-            if random.random() < 0.3 and len(agent_list) > len(speakers):
+            if random.random() < RANDOM_PARTICIPATION_CHANCE and len(agent_list) > len(speakers):
                 inactive = [a for a in agent_list if a not in speakers]
                 if inactive:
                     speakers.append(random.choice(inactive))
@@ -263,9 +269,9 @@ Just type your message to join the conversation!
                     self.print_system(msg)
         
         # After rounds, occasionally ask user for input
-        if random.random() < 0.6:  # 60% chance to ask user
+        if random.random() < ASK_USER_CHANCE:
             asking_agent = random.choice(agent_list)
-            user_mention = f"@{self.username}" if random.random() < 0.7 else ""
+            user_mention = f"@{self.username}" if random.random() < USER_MENTION_CHANCE else ""
             prompt_msg = f"{user_mention} What do you think?" if self.language == 'en' else f"{user_mention} 你有什麼想法？"
             
             try:

@@ -11,6 +11,16 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
 
+# Language instruction mapping
+LANGUAGE_INSTRUCTIONS = {
+    'zh': 'Please respond in Traditional Chinese (繁體中文).',
+    'en': 'Please respond in English.',
+    'ja': 'Please respond in Japanese (日本語).',
+    'es': 'Please respond in Spanish (Español).',
+    'fr': 'Please respond in French (Français).'
+}
+
+
 @dataclass
 class AgentPersonality:
     """Defines an agent's personality and characteristics."""
@@ -75,13 +85,10 @@ class Agent:
         """Set the agent's language for responses."""
         self.language = language
         # Update system prompt with language instruction
-        lang_instruction = {
-            'zh': 'Please respond in Traditional Chinese (繁體中文).',
-            'en': 'Please respond in English.',
-            'ja': 'Please respond in Japanese (日本語).',
-            'es': 'Please respond in Spanish (Español).',
-            'fr': 'Please respond in French (Français).'
-        }.get(language, 'Please respond in Traditional Chinese (繁體中文).')
+        lang_instruction = LANGUAGE_INSTRUCTIONS.get(
+            language, 
+            LANGUAGE_INSTRUCTIONS['zh']  # Default to Chinese
+        )
         
         self.system_prompt = self.personality.get_system_prompt() + f"\n\n{lang_instruction}"
         
@@ -166,13 +173,10 @@ class AgentCreator:
         Returns:
             List of created agents
         """
-        lang_instruction = {
-            'zh': '請用繁體中文回應。',
-            'en': 'Please respond in English.',
-            'ja': '日本語で回答してください。',
-            'es': 'Por favor responde en español.',
-            'fr': 'Veuillez répondre en français.'
-        }.get(language, '請用繁體中文回應。')
+        lang_instruction = LANGUAGE_INSTRUCTIONS.get(
+            language,
+            LANGUAGE_INSTRUCTIONS['zh']  # Default to Chinese
+        )
         
         prompt = f"""Create {count} distinct character profiles for a group chat scenario about: {theme}
 
