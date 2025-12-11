@@ -1,448 +1,366 @@
-# Multi-Agent Chat Service
+# SimTalk - 多人 AI 對話平台
 
-一個基於 LangChain 的多代理聊天服務，讓 AI agents 可以像在群組聊天一樣進行對話。
+一個整合前後端的多代理聊天應用，讓多個 AI agents 在聊天室中互相對話，使用者也可以加入討論。
 
-## 功能特點
+## 🚀 快速開始（使用 Docker Compose）
 
-- 🤖 **多代理對話**: 多個 AI agents 可以在群組中互相對話
-- 🎭 **自訂個性**: 可以自訂 agent 的個性、角色和說話風格
-- 🎨 **自動創建**: 讓另一個 agent 根據主題自動創建新的 agents
-- 💬 **CLI 介面**: 完整的命令列介面，方便操作
-- 👤 **隨時參與**: 用戶可以隨時加入對話
-- 📝 **預設角色**: 包含達文西、米開朗基羅、工程師、設計師等預設角色
-- 🎯 **@ 提及功能**: agents 可以互相 @ 並自動回應被提及
-- 🔄 **自動對話模式**: agents 會在用戶發言後自動開始討論
-- 🎲 **智能參與**: 未主動參與的 agents 也會隨機加入對話
-- 🌍 **多語言支援**: 支援中文、英文、日文、西班牙文、法文
+這是最簡單的啟動方式，所有服務（MongoDB、後端 API、前端）都會自動啟動。
 
-## 安裝
+### 前置要求
 
-1. 克隆專案：
+- Docker 和 Docker Compose
+- OpenAI API Key
+
+### 啟動步驟
+
+1. **克隆專案**
 ```bash
 git clone <repository-url>
 cd hackthon
 ```
 
-2. 安裝依賴：
-```bash
-pip install -r requirements.txt
-```
-
-3. 設定環境變數：
+2. **設定環境變數**
 ```bash
 cp .env.example .env
-# 編輯 .env 文件，填入你的 OpenAI API Key
+# 編輯 .env 檔案，填入你的 OpenAI API Key
+nano .env  # 或使用其他編輯器
 ```
 
-## 使用方法
-
-### 基本啟動
-
+3. **啟動所有服務**
 ```bash
-python chat_cli.py
+docker-compose up -d
 ```
 
-### 帶選項啟動
+4. **訪問應用**
+- 前端：http://localhost:3000
+- 後端 API 文檔：http://localhost:8000/docs
+- MongoDB：localhost:27017
 
+5. **查看日誌**
 ```bash
-# 中文介面 + 自動對話模式
-python chat_cli.py --language zh --auto
+# 查看所有服務日誌
+docker-compose logs -f
 
-# 英文介面
-python chat_cli.py --language en
+# 查看特定服務日誌
+docker-compose logs -f backend
+docker-compose logs -f frontend
+docker-compose logs -f mongodb
 ```
 
-### 快速開始場景
-
-**文藝復興藝術家對話：**
+6. **停止服務**
 ```bash
-python chat_cli.py --quick-start renaissance --language zh
+docker-compose down
+
+# 停止並刪除資料（重置資料庫）
+docker-compose down -v
 ```
 
-**科技團隊討論（自動模式）：**
-```bash
-python chat_cli.py --quick-start tech_team --language zh --auto
-```
-
-## CLI 指令
-
-### 基本指令
-
-- `/help` - 顯示幫助訊息
-- `/agents` - 列出所有活躍的 agents
-- `/quit` - 退出聊天
-
-### Agent 管理
-
-- `/add <preset>` - 添加預設 agent
-  - 可用預設: `davinci`, `michelangelo`, `engineer`, `designer`, `product_manager`
-  - 範例: `/add davinci`
-
-- `/create <theme> <count>` - 自動創建 agents
-  - 範例: `/create "Greek philosophers" 3`
-  - 範例: `/create "Marvel superheroes" 2`
-
-- `/custom` - 互動式創建自訂 agent
-
-- `/remove <name>` - 移除指定 agent
-
-### 對話控制
-
-- `/next <agent>` - 獲取指定 agent 的回應
-  - 範例: `/next "Leonardo da Vinci"`
-
-- `/round` - 所有 agents 依序回應
-
-- `/auto [on|off]` - 開啟/關閉自動對話模式
-  - 開啟後，agents 會在你發送訊息後自動開始討論
-
-- `/history [count]` - 顯示最近的訊息歷史
-  - 範例: `/history 20`
-
-- `/clear` - 清除對話歷史
-
-### 語言設定
-
-- `/language <code>` - 設定介面和 agents 的語言
-  - 可用語言: `en` (英文), `zh` (中文), `ja` (日文), `es` (西班牙文), `fr` (法文)
-  - 範例: `/language zh`
-
-### @ 提及功能
-
-直接在訊息中使用 @ 來提及 agents：
-- `@agent_name` - 提及單個 agent（agent 會自動回應）
-- `@"Agent Name"` - 提及名稱中有空格的 agent
-- 範例: `@davinci 你對這個問題有什麼看法？`
-
-### 一般訊息
-
-直接輸入文字即可加入對話（不需要指令前綴）。如果開啟自動模式，agents 會自動開始討論。
-
-## 使用範例
-
-### 範例 1: 使用 @ 提及功能
-
-```bash
-$ python chat_cli.py --language zh
-
-> /add davinci
-[System] 已將 Leonardo da Vinci 加入聊天！
-
-> /add michelangelo
-[System] 已將 Michelangelo 加入聊天！
-
-> @"Leonardo da Vinci" 你對藝術與科學的關係有什麼看法？
-[You] User: @"Leonardo da Vinci" 你對藝術與科學的關係有什麼看法？
-[Agent] Leonardo da Vinci: 藝術與科學在我看來是密不可分的...
-
-> @Michelangelo 你同意達文西的看法嗎？
-[You] User: @Michelangelo 你同意達文西的看法嗎？
-[Agent] Michelangelo: 雖然我尊重達文西的科學追求，但我相信藝術超越了...
-```
-
-### 範例 2: 自動對話模式
-
-```bash
-$ python chat_cli.py --language zh --auto
-
-> /add engineer
-[System] 已將 Alex Chen 加入聊天！
-
-> /add designer
-[System] 已將 Maya Rodriguez 加入聊天！
-
-> /add product_manager
-[System] 已將 Jordan Kim 加入聊天！
-
-> 我們需要為移動用戶開發新功能
-[You] User: 我們需要為移動用戶開發新功能
-
-# agents 自動開始討論（無需 /round）
-[Agent] Alex Chen: 從技術角度來看，我們可以...
-[Agent] Maya Rodriguez: 我認為應該專注於使用者體驗...
-[Agent] Jordan Kim: 兩個觀點都很有價值，我建議...
-[Agent] Alex Chen: @Maya 你提到的使用者體驗確實很重要...
-
-# 討論一段時間後，agents 會詢問你
-[Agent] Jordan Kim: @User 你有什麼想法？
-
-> 我同意 Maya 的看法，應該以移動優先
-[You] User: 我同意 Maya 的看法，應該以移動優先
-[Agent] Maya Rodriguez: 太好了！那麼我們可以從...
-[Agent] Alex Chen: 好的，我會開始研究技術實作...
-```
-
-### 範例 3: 自動創建科幻角色
-
-```bash
-$ python chat_cli.py --language zh
-
-> /create "星際大戰角色" 3
-[System] 正在為主題「星際大戰角色」創建 3 個代理...
-[System] 已創建代理：Luke Skywalker (Jedi Knight)
-[System] 已創建代理：Darth Vader (Sith Lord)
-[System] 已創建代理：Yoda (Jedi Master)
-
-> 關於原力最重要的教訓是什麼？
-[You] User: 關於原力最重要的教訓是什麼？
-
-> /round
-[Agent] Luke Skywalker: 我相信最重要的教訓是...
-[Agent] Darth Vader: 原力關乎力量...
-[Agent] Yoda: 耐心，你必須有...
-```
-
-### 範例 4: 多語言切換
-
-```bash
-# 以英文啟動
-$ python chat_cli.py --language en --auto
-
-> /add davinci
-[System] Added Leonardo da Vinci to the chat!
-
-> What is creativity?
-[You] User: What is creativity?
-[Agent] Leonardo da Vinci: Creativity is the bridge between imagination and reality...
-
-# 切換為中文
-> /language zh
-[System] 語言已設定為：中文
-
-> 創意是什麼？
-[You] User: 創意是什麼？
-[Agent] Leonardo da Vinci: 創意是想像力與現實之間的橋樑...
-
-# 切換為日文
-> /language ja
-[System] 語言已設定為：日本語
-
-> 創造性とは何ですか？
-[You] User: 創造性とは何ですか？
-[Agent] Leonardo da Vinci: 創造性とは、想像力と現実の間の架け橋です...
-```
-
-## 應用場景
-
-1. **歷史人物對話**: 讓歷史人物如達文西、愛因斯坦等進行跨時空對話
-2. **團隊腦力激盪**: 模擬不同角色（工程師、設計師、產品經理）的討論
-3. **創意寫作**: 讓虛構角色互動，產生故事靈感
-4. **教育探討**: 讓不同學派的哲學家或科學家辯論
-5. **角色扮演**: 創建任何主題的角色進行互動
-6. **語言學習**: 使用不同語言與 agents 對話來練習語言能力
-
-## 架構說明
-
-### 新架構：分層設計
-
-專案已重構為清晰的分層架構，便於維護和擴展：
+## 📁 專案結構
 
 ```
 hackthon/
-├── core/          # 核心業務邏輯層（獨立於界面）
-│   ├── models.py     # 領域模型
-│   ├── services.py   # 業務服務
-│   └── schemas.py    # API數據結構
-├── cli/           # 命令行界面
-├── api/           # FastAPI REST/WebSocket接口
-└── mongo_api/     # MongoDB持久化API
+├── backend/                    # 後端服務
+│   ├── core/                   # 核心業務邏輯
+│   │   ├── models.py          # AI Agent 模型
+│   │   ├── services.py        # 業務服務
+│   │   └── schemas.py         # API 數據結構
+│   ├── api/                    # 原有 API (已整合)
+│   ├── main.py                # 統一後端 API 主程式
+│   ├── database.py            # MongoDB 連接與操作
+│   ├── models.py              # 資料庫模型
+│   ├── requirements.txt       # Python 依賴
+│   └── Dockerfile             # 後端 Docker 配置
+│
+├── frontend/                   # 前端服務
+│   ├── src/
+│   │   ├── components/        # React 組件
+│   │   ├── lib/
+│   │   │   └── supabase.ts   # API 客戶端（取代 Supabase）
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── package.json
+│   ├── Dockerfile             # 前端 Docker 配置
+│   └── nginx.conf             # Nginx 配置
+│
+├── docker-compose.yml          # Docker Compose 配置
+├── .env.example               # 環境變數範例
+└── README.md                  # 本文件
 ```
 
-### 核心組件
+## 🛠️ 本地開發（不使用 Docker）
 
-**核心層 (core/)**:
-- `AgentPersonality`: 定義 agent 的個性和特徵
-- `Agent`: AI agent 實體，基於 LangChain 的 ChatOpenAI，支援多語言
-- `GroupChat`: 管理群組聊天和對話歷史
-- `AgentCreator`: 自動創建新的 agents
-- `AgentService`: Agent 管理服務
-- `ChatService`: 對話管理服務
-- `ConversationService`: 對話流程控制
+### 後端開發
 
-**界面層**:
-- `ChatCLI` (cli/): 命令列介面，支援 @ 提及和自動對話模式
-- `FastAPI App` (api/): REST API和WebSocket接口
-
-### 技術棧
-
-- **LangChain**: AI agent 框架
-- **OpenAI GPT**: 語言模型
-- **FastAPI**: 現代化Python Web框架（API層）
-- **Click**: CLI 框架
-- **Colorama**: 終端機色彩輸出
-- **Python-dotenv**: 環境變數管理
-- **Pydantic**: 數據驗證和序列化
-- **MongoDB** (可選): 數據持久化
-
-## FastAPI 接口
-
-### 啟動API服務器
-
+1. **安裝 MongoDB**
 ```bash
-python api/run.py
+# macOS
+brew install mongodb-community
+
+# Ubuntu/Debian
+sudo apt-get install mongodb
+
+# 啟動 MongoDB
+mongod --dbpath ./data/db
 ```
 
-服務啟動後，可訪問：
-- **API文檔**: http://localhost:8000/docs
+2. **設定 Python 環境**
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+3. **設定環境變數**
+```bash
+cp ../.env.example .env
+# 編輯 .env，設定 OPENAI_API_KEY 和 MONGODB_URI
+```
+
+4. **啟動後端**
+```bash
+python main.py
+```
+
+後端將在 http://localhost:8000 啟動
+
+### 前端開發
+
+1. **安裝依賴**
+```bash
+cd frontend
+npm install
+```
+
+2. **設定環境變數**
+```bash
+cp .env.example .env
+# 確保 VITE_API_URL=http://localhost:8000
+```
+
+3. **啟動開發伺服器**
+```bash
+npm run dev
+```
+
+前端將在 http://localhost:5173 啟動（Vite 預設端口）
+
+## 🎯 功能特點
+
+### 前端功能
+- 📱 現代化 React + TypeScript 介面
+- 🎨 使用 Tailwind CSS 美化
+- 💬 即時 WebSocket 通訊
+- 👥 多聊天室支援
+- 🤖 AI Agents 互動
+- 👤 使用者個人檔案管理
+
+### 後端功能
+- 🚀 FastAPI 高效能 API
+- 🤖 基於 LangChain 的多 AI Agent 系統
+- 💾 MongoDB 資料持久化
+- 🔄 WebSocket 即時通訊
+- 📝 完整的 REST API
+- 🎭 自訂 Agent 個性與角色
+
+### 資料庫結構
+- **user_profiles**: 使用者資料
+- **chat_rooms**: 聊天室
+- **ai_agents**: AI 代理
+- **room_agents**: 聊天室-代理關聯
+- **messages**: 訊息記錄
+
+## 📖 API 文檔
+
+啟動後端後，訪問：
+- **Swagger UI**: http://localhost:8000/docs
 - **ReDoc**: http://localhost:8000/redoc
-- **健康檢查**: http://localhost:8000/health
 
-### API 主要功能
+### 主要端點
 
-#### 1. Agent管理
+#### 使用者管理
+- `POST /api/user-profiles` - 創建使用者
+- `GET /api/user-profiles/{id}` - 獲取使用者資料
+- `PUT /api/user-profiles/{id}` - 更新使用者資料
+
+#### 聊天室
+- `GET /api/chat-rooms` - 列出所有聊天室
+- `GET /api/chat-rooms/{id}` - 獲取聊天室詳情
+- `POST /api/chat-rooms` - 創建聊天室
+
+#### AI Agents
+- `GET /api/ai-agents` - 列出所有 AI agents
+- `POST /api/ai-agents` - 創建自訂 agent
+- `POST /api/room-agents` - 將 agent 加入聊天室
+
+#### 訊息
+- `GET /api/rooms/{id}/messages` - 獲取聊天室訊息
+- `POST /api/messages` - 發送訊息
+
+#### WebSocket
+- `WS /ws/{room_id}` - 聊天室即時通訊
+
+## 🔧 環境變數說明
+
 ```bash
-# 創建預設Agent
-curl -X POST "http://localhost:8000/agents/preset" \
-  -H "Content-Type: application/json" \
-  -d '{"preset_name": "davinci", "language": "zh"}'
+# 必填：OpenAI API Key
+OPENAI_API_KEY=sk-xxx
 
-# 創建自定義Agent
-curl -X POST "http://localhost:8000/agents/custom" \
+# 選填：使用的模型（預設 gpt-4o-mini）
+MODEL_NAME=gpt-4o-mini
+
+# 選填：MongoDB 連接字串（Docker 中自動配置）
+MONGODB_URI=mongodb://mongodb:27017/simtalk
+
+# 選填：API 伺服器配置
+API_HOST=0.0.0.0
+API_PORT=8000
+
+# 前端：後端 API 位址
+VITE_API_URL=http://localhost:8000
+```
+
+## 🐛 故障排除
+
+### Docker 相關問題
+
+**容器無法啟動**
+```bash
+# 檢查日誌
+docker-compose logs
+
+# 重新建構映像
+docker-compose build --no-cache
+docker-compose up -d
+```
+
+**MongoDB 連接失敗**
+```bash
+# 確認 MongoDB 健康狀態
+docker-compose ps
+
+# 重啟 MongoDB
+docker-compose restart mongodb
+```
+
+**端口衝突**
+```bash
+# 修改 docker-compose.yml 中的端口映射
+# 例如將 3000:80 改為 3001:80
+```
+
+### 本地開發問題
+
+**後端無法連接 MongoDB**
+- 確認 MongoDB 正在運行
+- 檢查 MONGODB_URI 是否正確
+- 使用 `mongosh` 測試連接
+
+**前端無法連接後端**
+- 確認後端正在運行
+- 檢查 VITE_API_URL 設定
+- 檢查 CORS 設定
+
+**OpenAI API 錯誤**
+- 確認 API Key 有效
+- 檢查 API 配額
+- 確認網路可以訪問 OpenAI API
+
+## 📝 開發指南
+
+### 添加新的 AI Agent
+
+1. **透過 API**
+```bash
+curl -X POST http://localhost:8000/api/ai-agents \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "愛因斯坦",
-    "role": "理論物理學家",
-    "personality_traits": "好奇、富有想像力",
-    "speaking_style": "使用思想實驗和類比",
-    "language": "zh"
+    "name": "新代理名稱",
+    "personality": "個性描述",
+    "system_prompt": "系統提示詞",
+    "avatar_color": "#FF5733"
   }'
-
-# 基於主題自動創建多個Agents
-curl -X POST "http://localhost:8000/agents/theme" \
-  -H "Content-Type: application/json" \
-  -d '{"theme": "古希臘哲學家", "count": 3, "language": "zh"}'
 ```
 
-#### 2. 對話交互
+2. **透過前端介面**
+- 在 Agent Setup 頁面創建
+
+### 修改前端組件
+
+前端使用 React + TypeScript：
 ```bash
-# 發送消息
-curl -X POST "http://localhost:8000/messages" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sender": "User",
-    "content": "什麼是創意？",
-    "is_human": true
-  }'
-
-# 獲取Agent回應
-curl -X POST "http://localhost:8000/agents/Leonardo da Vinci/respond"
-
-# 運行對話輪次
-curl -X POST "http://localhost:8000/conversation/round" \
-  -H "Content-Type: application/json" \
-  -d '{"rounds": 1}'
-
-# 自動對話模式
-curl -X POST "http://localhost:8000/conversation/auto" \
-  -H "Content-Type: application/json" \
-  -d '{"rounds": 3, "username": "User"}'
+cd frontend
+# 添加新組件到 src/components/
+# 修改 src/App.tsx 來使用新組件
+npm run dev  # 熱重載開發
 ```
 
-#### 3. WebSocket實時聊天
+### 修改後端 API
 
-```javascript
-const ws = new WebSocket('ws://localhost:8000/ws/my-session');
-
-ws.onopen = () => {
-    // 發送消息
-    ws.send(JSON.stringify({
-        type: 'message',
-        sender: 'User',
-        content: 'Hello agents!',
-        mentioned_agents: ['Leonardo da Vinci']
-    }));
-};
-
-ws.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-    console.log(`[${data.type}] ${data.sender}: ${data.content}`);
-};
-```
-
-### API 使用範例
-
-#### Python範例
+後端使用 FastAPI：
 ```bash
-python api/examples.py
+cd backend
+# 修改 main.py 添加新端點
+# 修改 models.py 添加新模型
+python main.py  # 重啟伺服器
 ```
 
-#### WebSocket客戶端
+## 🚀 部署到生產環境
+
+### 使用 Docker Compose
+
+1. **準備環境**
 ```bash
-# 互動模式
-python api/websocket_client.py
+# 複製到伺服器
+scp -r hackthon user@server:/path/to/
 
-# 自動演示
-python api/websocket_client.py demo
+# SSH 到伺服器
+ssh user@server
+cd /path/to/hackthon
 ```
 
-### API 文檔
+2. **設定環境變數**
+```bash
+nano .env
+# 設定正確的 API Key 和配置
+```
 
-完整的API文檔請參閱：
-- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) - 詳細API參考
-- [ARCHITECTURE.md](ARCHITECTURE.md) - 架構設計文檔
-- [QUICKSTART.md](QUICKSTART.md) - 快速開始指南
+3. **啟動服務**
+```bash
+docker-compose up -d
+```
 
-## 自訂開發
+4. **設定反向代理（Nginx）**
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
 
-### 創建新的預設 Agent
+    location / {
+        proxy_pass http://localhost:3000;
+    }
 
-編輯 `core/models.py` 中的 `PREDEFINED_PERSONALITIES` 字典：
+    location /api {
+        proxy_pass http://localhost:8000;
+    }
 
-```python
-PREDEFINED_PERSONALITIES = {
-    "your_agent": AgentPersonality(
-        name="Agent Name",
-        role="Agent Role",
-        personality_traits="trait1, trait2, trait3",
-        speaking_style="How they speak",
-        background="Background information"
-    ),
+    location /ws {
+        proxy_pass http://localhost:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
 }
 ```
 
-### 程式化使用
-
-你可以在自己的程式中使用核心服務：
-
-```python
-from core import AgentService, ChatService, ConversationService
-
-# 創建服務
-agent_service = AgentService()
-chat_service = ChatService("My Chat")
-conversation_service = ConversationService(chat_service)
-
-# 創建Agent
-agent = agent_service.create_preset_agent("davinci")
-agent.set_language("zh")
-chat_service.add_agent(agent)
-
-# 添加消息
-chat_service.add_message("User", "什麼是時間？", is_human=True)
-
-# 獲取回應
-response = chat_service.get_agent_response("Leonardo da Vinci")
-print(response)
-
-# 運行自動對話
-responses = conversation_service.auto_conversation_round(rounds=3)
-for agent_name, response in responses:
-    print(f"{agent_name}: {response}")
-```
-
-也可以查看 `api/examples.py` 了解更多使用方式。
-
-## 注意事項
-
-- 需要有效的 OpenAI API Key
-- API 調用會產生費用，請注意使用量
-- 建議使用 gpt-3.5-turbo 以節省成本
-- 對話歷史會保留在記憶體中，可用 `/clear` 清除
-
-## 授權
+## 📄 授權
 
 MIT License
 
-## 貢獻
+## 🤝 貢獻
 
 歡迎提交 Pull Requests 或開 Issues！
+
+## 📧 聯繫
+
+如有問題，請開啟 GitHub Issue。
