@@ -6,15 +6,15 @@ Test script for new CLI features
 import sys
 import os
 
-# Add the cli directory to the path
-sys.path.insert(0, os.path.dirname(__file__))
+# Add the parent directory to the path to access core module
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 def test_imports():
     """Test that all modules import correctly."""
     print("Testing imports...")
     try:
-        from chat_cli import ChatCLI, LANGUAGES
-        from multi_agent_chat import Agent, AgentPersonality, GroupChat, AgentCreator
+        from cli.chat_cli import ChatCLI
+        from core import Agent, AgentPersonality, GroupChat, AgentCreator, LANGUAGES
         print("✓ All imports successful")
         return True
     except Exception as e:
@@ -24,7 +24,7 @@ def test_imports():
 def test_mention_extraction():
     """Test @ mention extraction."""
     print("\nTesting mention extraction...")
-    from chat_cli import ChatCLI
+    from cli.chat_cli import ChatCLI
     
     cli = ChatCLI()
     

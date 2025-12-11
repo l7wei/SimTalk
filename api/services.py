@@ -72,7 +72,7 @@ class AgentService:
     
     def __init__(self, session_manager: ChatSessionManager):
         self.session_manager = session_manager
-        self._agent_creator = AgentCreator()
+        self._agent_creator = None  # Lazy initialization
         
     def add_agent_to_session(
         self,
@@ -121,6 +121,10 @@ class AgentService:
             
         metadata = self.session_manager.get_session_metadata(session_id)
         language = metadata.language if metadata else DEFAULT_LANGUAGE
+        
+        # Lazy load agent creator
+        if self._agent_creator is None:
+            self._agent_creator = AgentCreator()
         
         agents = self._agent_creator.create_agents(theme, count, language)
         for agent in agents:

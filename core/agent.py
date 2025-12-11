@@ -20,9 +20,17 @@ class Agent:
     def __init__(self, personality: AgentPersonality, model_name: str = "gpt-3.5-turbo"):
         self.personality = personality
         self.name = personality.name
-        self.llm = ChatOpenAI(model=model_name, temperature=0.8)
+        self.model_name = model_name
+        self._llm = None  # Lazy initialization
         self.system_prompt = personality.get_system_prompt()
         self.language = DEFAULT_LANGUAGE
+    
+    @property
+    def llm(self):
+        """Lazy-load the LLM to avoid requiring API key during initialization."""
+        if self._llm is None:
+            self._llm = ChatOpenAI(model=self.model_name, temperature=0.8)
+        return self._llm
         
     def set_language(self, language: str):
         """Set the agent's language for responses."""

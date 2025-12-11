@@ -5,7 +5,12 @@ Tests core functionality without requiring API calls.
 """
 
 import sys
-from multi_agent_chat import (
+import os
+
+# Add parent directory to path to import from core
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+from core import (
     AgentPersonality, ChatMessage, GroupChat, 
     create_agent_from_preset, PREDEFINED_PERSONALITIES
 )
