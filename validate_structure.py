@@ -114,7 +114,7 @@ def main():
             print(f"  {msg}")
             all_passed = all_passed and passed
         
-        # Check lib/api-client.ts (the API client that replaced Supabase)
+        # Check lib/supabase.ts (the API client that replaced Supabase)
         api_client_file = frontend_dir / "src" / "lib" / "supabase.ts"
         passed, msg = check_file(api_client_file)
         print(f"  {msg}")
