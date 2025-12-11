@@ -203,8 +203,11 @@ Just type your message to add it to the conversation!
                 self.print_system("Usage: /create <theme> [count]")
             else:
                 theme = parts[1]
-                count = int(parts[2]) if len(parts) > 2 else 2
-                self.auto_create_agents(theme, count)
+                try:
+                    count = int(parts[2]) if len(parts) > 2 else 2
+                    self.auto_create_agents(theme, count)
+                except ValueError:
+                    self.print_system("Error: count must be a valid integer")
         elif command == "/custom":
             self.create_custom_agent()
         elif command == "/remove":
@@ -213,8 +216,11 @@ Just type your message to add it to the conversation!
             else:
                 self.remove_agent(parts[1])
         elif command == "/history":
-            count = int(parts[1]) if len(parts) > 1 else 10
-            self.show_history(count)
+            try:
+                count = int(parts[1]) if len(parts) > 1 else 10
+                self.show_history(count)
+            except ValueError:
+                self.print_system("Error: count must be a valid integer")
         elif command == "/clear":
             self.chat.clear_history()
             self.print_system("Conversation history cleared.")

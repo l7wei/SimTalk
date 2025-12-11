@@ -61,6 +61,9 @@ class ChatMessage:
 class Agent:
     """An AI agent with a specific personality."""
     
+    # Class constant for conversation history limit
+    CONVERSATION_HISTORY_LIMIT = 10
+    
     def __init__(self, personality: AgentPersonality, model_name: str = "gpt-3.5-turbo"):
         self.personality = personality
         self.name = personality.name
@@ -72,8 +75,8 @@ class Agent:
         # Build message list for LLM
         messages = [SystemMessage(content=self.system_prompt)]
         
-        # Add conversation history
-        for msg in conversation_history[-10:]:  # Last 10 messages for context
+        # Add conversation history (last N messages for context)
+        for msg in conversation_history[-self.CONVERSATION_HISTORY_LIMIT:]:
             if msg.is_human:
                 messages.append(HumanMessage(content=f"{msg.sender}: {msg.content}"))
             else:
