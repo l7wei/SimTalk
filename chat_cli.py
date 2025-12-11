@@ -28,12 +28,19 @@ class ChatCLI:
     def __init__(self):
         self.chat = GroupChat("Multi-Agent Chat Room")
         self.model_name = os.getenv("MODEL_NAME", "gpt-3.5-turbo")
-        self.agent_creator = AgentCreator(self.model_name)
+        self._agent_creator = None  # Lazy initialization
         self.running = False
         
         # Color mapping for different speakers
         self.colors = [Fore.CYAN, Fore.MAGENTA, Fore.YELLOW, Fore.GREEN, Fore.BLUE]
         self.agent_colors = {}
+    
+    @property
+    def agent_creator(self):
+        """Lazy-load agent creator when needed."""
+        if self._agent_creator is None:
+            self._agent_creator = AgentCreator(self.model_name)
+        return self._agent_creator
         
     def assign_color(self, agent_name: str) -> str:
         """Assign a color to an agent."""

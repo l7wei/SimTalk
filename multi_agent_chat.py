@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 import os
 from langchain_openai import ChatOpenAI
-from langchain.schema import HumanMessage, AIMessage, SystemMessage
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
 
 @dataclass
