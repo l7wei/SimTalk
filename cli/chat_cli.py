@@ -13,10 +13,14 @@ import re
 from dotenv import load_dotenv
 from colorama import init, Fore, Style
 from typing import List, Optional, Set
-from multi_agent_chat import (
+
+# Import from core module
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+from core import (
     GroupChat, Agent, AgentPersonality, AgentCreator,
     create_agent_from_preset, PREDEFINED_PERSONALITIES,
-    DEFAULT_LANGUAGE
+    DEFAULT_LANGUAGE, LANGUAGES,
+    RANDOM_PARTICIPATION_CHANCE, ASK_USER_CHANCE, USER_MENTION_CHANCE
 )
 
 # Initialize colorama for colored terminal output
@@ -24,20 +28,6 @@ init(autoreset=True)
 
 # Load environment variables
 load_dotenv()
-
-# Supported languages
-LANGUAGES = {
-    'en': 'English',
-    'zh': '中文',
-    'ja': '日本語',
-    'es': 'Español',
-    'fr': 'Français'
-}
-
-# Auto conversation mode constants
-RANDOM_PARTICIPATION_CHANCE = 0.3  # 30% chance for inactive agents to join
-ASK_USER_CHANCE = 0.6  # 60% chance to ask user for input after discussion
-USER_MENTION_CHANCE = 0.7  # 70% chance to @ user when asking
 
 # Regex pattern for @ mentions: matches @"quoted name" or @identifier
 # Identifiers can contain letters, numbers, underscores, and spaces (but not at start)
