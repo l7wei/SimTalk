@@ -24,7 +24,7 @@ def test_session_manager():
     session1 = manager.create_session("Test Session 1", "en")
     assert session1.name == "Test Session 1"
     assert session1.language == "en"
-    assert session1.active == True
+    assert session1.active
     print("  ✓ Session creation works")
     
     # Test session retrieval
@@ -47,11 +47,12 @@ def test_session_manager():
     
     # Test session deletion
     success = manager.delete_session(session1.session_id)
-    assert success == True
+    assert success
     assert manager.get_session(session1.session_id) is None
     print("  ✓ Session deletion works")
     
     print("✓ ChatSessionManager works correctly\n")
+
 
 
 def test_agent_service():
@@ -94,7 +95,7 @@ def test_agent_service():
     
     # Test agent removal
     success = agent_service.remove_agent_from_session(session.session_id, "Test Agent")
-    assert success == True
+    assert success
     agents = agent_service.list_agents_in_session(session.session_id)
     assert len(agents) == 1  # Only Leonardo da Vinci remains
     print("  ✓ Agent removal works")
@@ -125,7 +126,7 @@ def test_chat_service():
     assert message is not None
     assert message.sender == "User"
     assert message.content == "Hello!"
-    assert message.is_human == True
+    assert message.is_human
     print("  ✓ Message sending works")
     
     # Test getting history
@@ -144,7 +145,7 @@ def test_chat_service():
     
     # Test clearing history
     success = chat_service.clear_history(session.session_id)
-    assert success == True
+    assert success
     history = chat_service.get_conversation_history(session.session_id)
     assert len(history) == 0
     print("  ✓ History clearing works")

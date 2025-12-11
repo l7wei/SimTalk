@@ -63,7 +63,15 @@ class AgentCreator:
     """Allows creating agents dynamically based on themes."""
     
     def __init__(self, model_name: str = "gpt-3.5-turbo"):
-        self.llm = ChatOpenAI(model=model_name, temperature=0.7)
+        self.model_name = model_name
+        self._llm = None  # Lazy initialization
+    
+    @property
+    def llm(self):
+        """Lazy-load the LLM to avoid requiring API key during initialization."""
+        if self._llm is None:
+            self._llm = ChatOpenAI(model=self.model_name, temperature=0.7)
+        return self._llm
         
     def create_agents(self, theme: str, count: int = 2, language: Optional[str] = None) -> List[Agent]:
         """
