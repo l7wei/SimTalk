@@ -233,27 +233,160 @@ $ python chat_cli.py --language en --auto
 
 ## 架構說明
 
+### 新架構：分層設計
+
+專案已重構為清晰的分層架構，便於維護和擴展：
+
+```
+hackthon/
+├── core/          # 核心業務邏輯層（獨立於界面）
+│   ├── models.py     # 領域模型
+│   ├── services.py   # 業務服務
+│   └── schemas.py    # API數據結構
+├── cli/           # 命令行界面
+├── api/           # FastAPI REST/WebSocket接口
+└── mongo_api/     # MongoDB持久化API
+```
+
 ### 核心組件
 
+**核心層 (core/)**:
 - `AgentPersonality`: 定義 agent 的個性和特徵
 - `Agent`: AI agent 實體，基於 LangChain 的 ChatOpenAI，支援多語言
 - `GroupChat`: 管理群組聊天和對話歷史
 - `AgentCreator`: 自動創建新的 agents
-- `ChatCLI`: 命令列介面，支援 @ 提及和自動對話模式
+- `AgentService`: Agent 管理服務
+- `ChatService`: 對話管理服務
+- `ConversationService`: 對話流程控制
+
+**界面層**:
+- `ChatCLI` (cli/): 命令列介面，支援 @ 提及和自動對話模式
+- `FastAPI App` (api/): REST API和WebSocket接口
 
 ### 技術棧
 
 - **LangChain**: AI agent 框架
 - **OpenAI GPT**: 語言模型
+- **FastAPI**: 現代化Python Web框架（API層）
 - **Click**: CLI 框架
 - **Colorama**: 終端機色彩輸出
 - **Python-dotenv**: 環境變數管理
+- **Pydantic**: 數據驗證和序列化
+- **MongoDB** (可選): 數據持久化
+
+## FastAPI 接口
+
+### 啟動API服務器
+
+```bash
+python api/run.py
+```
+
+服務啟動後，可訪問：
+- **API文檔**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+- **健康檢查**: http://localhost:8000/health
+
+### API 主要功能
+
+#### 1. Agent管理
+```bash
+# 創建預設Agent
+curl -X POST "http://localhost:8000/agents/preset" \
+  -H "Content-Type: application/json" \
+  -d '{"preset_name": "davinci", "language": "zh"}'
+
+# 創建自定義Agent
+curl -X POST "http://localhost:8000/agents/custom" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "愛因斯坦",
+    "role": "理論物理學家",
+    "personality_traits": "好奇、富有想像力",
+    "speaking_style": "使用思想實驗和類比",
+    "language": "zh"
+  }'
+
+# 基於主題自動創建多個Agents
+curl -X POST "http://localhost:8000/agents/theme" \
+  -H "Content-Type: application/json" \
+  -d '{"theme": "古希臘哲學家", "count": 3, "language": "zh"}'
+```
+
+#### 2. 對話交互
+```bash
+# 發送消息
+curl -X POST "http://localhost:8000/messages" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sender": "User",
+    "content": "什麼是創意？",
+    "is_human": true
+  }'
+
+# 獲取Agent回應
+curl -X POST "http://localhost:8000/agents/Leonardo da Vinci/respond"
+
+# 運行對話輪次
+curl -X POST "http://localhost:8000/conversation/round" \
+  -H "Content-Type: application/json" \
+  -d '{"rounds": 1}'
+
+# 自動對話模式
+curl -X POST "http://localhost:8000/conversation/auto" \
+  -H "Content-Type: application/json" \
+  -d '{"rounds": 3, "username": "User"}'
+```
+
+#### 3. WebSocket實時聊天
+
+```javascript
+const ws = new WebSocket('ws://localhost:8000/ws/my-session');
+
+ws.onopen = () => {
+    // 發送消息
+    ws.send(JSON.stringify({
+        type: 'message',
+        sender: 'User',
+        content: 'Hello agents!',
+        mentioned_agents: ['Leonardo da Vinci']
+    }));
+};
+
+ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    console.log(`[${data.type}] ${data.sender}: ${data.content}`);
+};
+```
+
+### API 使用範例
+
+#### Python範例
+```bash
+python api/examples.py
+```
+
+#### WebSocket客戶端
+```bash
+# 互動模式
+python api/websocket_client.py
+
+# 自動演示
+python api/websocket_client.py demo
+```
+
+### API 文檔
+
+完整的API文檔請參閱：
+- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) - 詳細API參考
+- [ARCHITECTURE.md](ARCHITECTURE.md) - 架構設計文檔
+- [QUICKSTART.md](QUICKSTART.md) - 快速開始指南
 
 ## 自訂開發
 
 ### 創建新的預設 Agent
 
-編輯 `multi_agent_chat.py` 中的 `PREDEFINED_PERSONALITIES` 字典：
+編輯 `core/models.py` 中的 `PREDEFINED_PERSONALITIES` 字典：
 
 ```python
 PREDEFINED_PERSONALITIES = {
@@ -269,31 +402,35 @@ PREDEFINED_PERSONALITIES = {
 
 ### 程式化使用
 
+你可以在自己的程式中使用核心服務：
+
 ```python
-from multi_agent_chat import GroupChat, Agent, AgentPersonality
+from core import AgentService, ChatService, ConversationService
 
-# 創建群組聊天
-chat = GroupChat("My Chat")
+# 創建服務
+agent_service = AgentService()
+chat_service = ChatService("My Chat")
+conversation_service = ConversationService(chat_service)
 
-# 創建自訂 agent
-personality = AgentPersonality(
-    name="Einstein",
-    role="Theoretical Physicist",
-    personality_traits="curious, imaginative, thoughtful",
-    speaking_style="Uses thought experiments and analogies",
-)
-agent = Agent(personality)
+# 創建Agent
+agent = agent_service.create_preset_agent("davinci")
+agent.set_language("zh")
+chat_service.add_agent(agent)
 
-# 加入聊天
-chat.add_agent(agent)
-
-# 添加訊息
-chat.add_message("User", "What is time?", is_human=True)
+# 添加消息
+chat_service.add_message("User", "什麼是時間？", is_human=True)
 
 # 獲取回應
-response = chat.get_agent_response("Einstein")
+response = chat_service.get_agent_response("Leonardo da Vinci")
 print(response)
+
+# 運行自動對話
+responses = conversation_service.auto_conversation_round(rounds=3)
+for agent_name, response in responses:
+    print(f"{agent_name}: {response}")
 ```
+
+也可以查看 `api/examples.py` 了解更多使用方式。
 
 ## 注意事項
 
