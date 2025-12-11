@@ -13,10 +13,18 @@ import re
 from dotenv import load_dotenv
 from colorama import init, Fore, Style
 from typing import List, Optional, Set
-from multi_agent_chat import (
-    GroupChat, Agent, AgentPersonality, AgentCreator,
-    create_agent_from_preset, PREDEFINED_PERSONALITIES,
-    DEFAULT_LANGUAGE
+
+# Import from core module using relative import
+# If running from cli directory, add parent to path
+if __name__ == "__main__":
+    parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if parent_dir not in sys.path:
+        sys.path.insert(0, parent_dir)
+
+from core import (
+    Agent, AgentPersonality, 
+    AgentService, ChatService, ConversationService,
+    PREDEFINED_PERSONALITIES, DEFAULT_LANGUAGE
 )
 
 # Initialize colorama for colored terminal output
@@ -48,9 +56,10 @@ class ChatCLI:
     """CLI interface for the multi-agent chat."""
     
     def __init__(self):
-        self.chat = GroupChat("Multi-Agent Chat Room")
         self.model_name = os.getenv("MODEL_NAME", "gpt-3.5-turbo")
-        self._agent_creator = None  # Lazy initialization
+        self.agent_service = AgentService(self.model_name)
+        self.chat_service = ChatService("Multi-Agent Chat Room")
+        self.conversation_service = ConversationService(self.chat_service)
         self.running = False
         self.auto_mode = False  # Auto conversation mode
         self.auto_rounds = 3  # Number of auto rounds before asking user
@@ -60,13 +69,6 @@ class ChatCLI:
         # Color mapping for different speakers
         self.colors = [Fore.CYAN, Fore.MAGENTA, Fore.YELLOW, Fore.GREEN, Fore.BLUE]
         self.agent_colors = {}
-    
-    @property
-    def agent_creator(self):
-        """Lazy-load agent creator when needed."""
-        if self._agent_creator is None:
-            self._agent_creator = AgentCreator(self.model_name)
-        return self._agent_creator
         
     def assign_color(self, agent_name: str) -> str:
         """Assign a color to an agent."""
@@ -133,23 +135,24 @@ Just type your message to join the conversation!
         
     def list_agents(self):
         """List all active agents."""
-        if not self.chat.agents:
+        agents = self.chat_service.list_agents()
+        if not agents:
             msg = "聊天室中還沒有代理。" if self.language == 'zh' else "No agents in the chat yet."
             self.print_system(msg)
             return
         
-        msg = f"活躍代理 ({len(self.chat.agents)}):" if self.language == 'zh' else f"Active agents ({len(self.chat.agents)}):"
+        msg = f"活躍代理 ({len(agents)}):" if self.language == 'zh' else f"Active agents ({len(agents)}):"
         self.print_system(msg)
-        for name, agent in self.chat.agents.items():
+        for name, agent in agents.items():
             color = self.assign_color(name)
             print(f"  {color}• {name} - {agent.personality.role}{Style.RESET_ALL}")
             
     def add_preset_agent(self, preset_name: str):
         """Add a predefined agent."""
-        agent = create_agent_from_preset(preset_name, self.model_name)
+        agent = self.agent_service.create_preset_agent(preset_name)
         if agent:
             agent.set_language(self.language)  # Set agent language
-            self.chat.add_agent(agent)
+            self.chat_service.add_agent(agent)
             msg = f"已將 {agent.name} 加入聊天！" if self.language == 'zh' else f"Added {agent.name} to the chat!"
             self.print_system(msg)
         else:
@@ -174,17 +177,15 @@ Just type your message to join the conversation!
         speaking_style = click.prompt(style_prompt)
         background = click.prompt(bg_prompt, default="")
         
-        personality_obj = AgentPersonality(
+        agent = self.agent_service.create_custom_agent(
             name=name,
             role=role,
             personality_traits=personality,
             speaking_style=speaking_style,
             background=background
         )
-        
-        agent = Agent(personality_obj, self.model_name)
         agent.set_language(self.language)  # Set agent language
-        self.chat.add_agent(agent)
+        self.chat_service.add_agent(agent)
         msg = f"已創建並加入 {name}！" if self.language == 'zh' else f"Created and added {name} to the chat!"
         self.print_system(msg)
         
@@ -193,10 +194,10 @@ Just type your message to join the conversation!
         msg = f"正在為主題「{theme}」創建 {count} 個代理..." if self.language == 'zh' else f"Creating {count} agents for theme: {theme}..."
         self.print_system(msg)
         try:
-            agents = self.agent_creator.create_agents(theme, count, self.language)
+            agents = self.agent_service.create_agents_from_theme(theme, count, self.language)
             for agent in agents:
                 agent.set_language(self.language)  # Set agent language
-                self.chat.add_agent(agent)
+                self.chat_service.add_agent(agent)
                 msg = f"已創建代理：{agent.name} ({agent.personality.role})" if self.language == 'zh' else f"Created agent: {agent.name} ({agent.personality.role})"
                 self.print_system(msg)
         except Exception as e:
@@ -205,8 +206,7 @@ Just type your message to join the conversation!
             
     def remove_agent(self, agent_name: str):
         """Remove an agent from the chat."""
-        if agent_name in self.chat.agents:
-            self.chat.remove_agent(agent_name)
+        if self.chat_service.remove_agent(agent_name):
             msg = f"已將 {agent_name} 移出聊天室。" if self.language == 'zh' else f"Removed {agent_name} from the chat."
             self.print_system(msg)
         else:
@@ -228,8 +228,7 @@ Just type your message to join the conversation!
         if lang_code in LANGUAGES:
             self.language = lang_code
             # Update all existing agents' language
-            for agent in self.chat.agents.values():
-                agent.set_language(lang_code)
+            self.chat_service.set_agents_language(lang_code)
             msg = f"語言已設定為：{LANGUAGES[lang_code]}" if lang_code == 'zh' else f"Language set to: {LANGUAGES[lang_code]}"
             self.print_system(msg)
         else:
@@ -239,52 +238,19 @@ Just type your message to join the conversation!
     
     def auto_conversation_round(self, rounds: int = 3, mentioned_agents: Set[str] = None):
         """Run automatic conversation rounds with agents discussing among themselves."""
-        if not self.chat.agents:
-            return
+        responses = self.conversation_service.auto_conversation_round(
+            rounds=rounds,
+            mentioned_agents=mentioned_agents,
+            username=self.username
+        )
         
-        agent_list = list(self.chat.agents.keys())
-        
-        for round_num in range(rounds):
-            # Determine which agents should speak
-            if mentioned_agents and round_num == 0:
-                # First round: mentioned agents speak
-                speakers = [a for a in mentioned_agents if a in self.chat.agents]
-            else:
-                # Subsequent rounds: random selection with some speaking
-                num_speakers = random.randint(1, min(3, len(agent_list)))
-                speakers = random.sample(agent_list, num_speakers)
-            
-            # Add some randomness - occasionally let inactive agents join
-            inactive = [a for a in agent_list if a not in speakers]
-            if inactive and random.random() < RANDOM_PARTICIPATION_CHANCE:
-                speakers.append(random.choice(inactive))
-            
-            for agent_name in speakers:
-                try:
-                    response = self.chat.get_agent_response(agent_name)
-                    if response:
-                        self.print_message(agent_name, response)
-                        time.sleep(0.5)  # Small delay for readability
-                except Exception as e:
-                    msg = f"從 {agent_name} 獲取回應時出錯：{str(e)}" if self.language == 'zh' else f"Error from {agent_name}: {str(e)}"
-                    self.print_system(msg)
-        
-        # After rounds, occasionally ask user for input
-        if random.random() < ASK_USER_CHANCE:
-            asking_agent = random.choice(agent_list)
-            user_mention = f"@{self.username}" if random.random() < USER_MENTION_CHANCE else ""
-            prompt_msg = f"{user_mention} What do you think?" if self.language == 'en' else f"{user_mention} 你有什麼想法？"
-            
-            try:
-                # Add a message from an agent asking for user's opinion
-                self.chat.add_message(asking_agent, prompt_msg, is_human=False)
-                self.print_message(asking_agent, prompt_msg)
-            except Exception as e:
-                pass
+        for agent_name, response in responses:
+            self.print_message(agent_name, response)
+            time.sleep(0.5)  # Small delay for readability
             
     def show_history(self, count: int = 10):
         """Show recent conversation history."""
-        messages = self.chat.get_recent_messages(count)
+        messages = self.chat_service.get_recent_messages(count)
         if not messages:
             msg = "還沒有訊息。" if self.language == 'zh' else "No messages yet."
             self.print_system(msg)
@@ -297,13 +263,14 @@ Just type your message to join the conversation!
             
     def get_agent_response(self, agent_name: str):
         """Get response from a specific agent."""
-        if agent_name not in self.chat.agents:
+        agent = self.chat_service.get_agent(agent_name)
+        if not agent:
             msg = f"找不到代理「{agent_name}」。" if self.language == 'zh' else f"Agent '{agent_name}' not found."
             self.print_system(msg)
             return
             
         try:
-            response = self.chat.get_agent_response(agent_name)
+            response = self.chat_service.get_agent_response(agent_name)
             if response:
                 self.print_message(agent_name, response)
         except Exception as e:
@@ -312,21 +279,17 @@ Just type your message to join the conversation!
             
     def conversation_round(self):
         """Get responses from all agents in sequence."""
-        if not self.chat.agents:
+        agents = self.chat_service.list_agents()
+        if not agents:
             msg = "沒有可用的代理進行對話輪次。" if self.language == 'zh' else "No agents available for conversation round."
             self.print_system(msg)
             return
         
         msg = "開始對話輪次..." if self.language == 'zh' else "Starting conversation round..."
         self.print_system(msg)
-        for agent_name in self.chat.agents.keys():
-            try:
-                response = self.chat.get_agent_response(agent_name)
-                if response:
-                    self.print_message(agent_name, response)
-            except Exception as e:
-                msg = f"從 {agent_name} 獲取錯誤：{str(e)}" if self.language == 'zh' else f"Error from {agent_name}: {str(e)}"
-                self.print_system(msg)
+        responses = self.conversation_service.conversation_round()
+        for agent_name, response in responses:
+            self.print_message(agent_name, response)
                 
     def process_command(self, user_input: str) -> bool:
         """Process a user command. Returns False if should quit."""
@@ -373,7 +336,7 @@ Just type your message to join the conversation!
                 msg = "錯誤：數量必須是有效的整數" if self.language == 'zh' else "Error: count must be a valid integer"
                 self.print_system(msg)
         elif command == "/clear":
-            self.chat.clear_history()
+            self.chat_service.clear_history()
             msg = "對話歷史已清除。" if self.language == 'zh' else "Conversation history cleared."
             self.print_system(msg)
         elif command == "/next":
@@ -440,7 +403,7 @@ Just type your message to join the conversation!
                         break
                 else:
                     # Add user message to conversation
-                    self.chat.add_message(self.username, user_input, is_human=True)
+                    self.chat_service.add_message(self.username, user_input, is_human=True)
                     self.print_message(self.username, user_input, is_human=True)
                     
                     # Extract mentions from user input
@@ -449,18 +412,19 @@ Just type your message to join the conversation!
                     # Handle mentions or auto mode
                     if mentions:
                         # User mentioned specific agents
+                        agents = self.chat_service.list_agents()
                         for mention in mentions:
-                            if mention in self.chat.agents:
+                            if mention in agents:
                                 self.get_agent_response(mention)
                             elif mention != self.username:
                                 msg = f"找不到代理「{mention}」。" if self.language == 'zh' else f"Agent '{mention}' not found."
                                 self.print_system(msg)
                         
                         # If auto mode is on, start discussion after mentioned agents respond
-                        if self.auto_mode and len(self.chat.agents) > 0:
+                        if self.auto_mode and len(agents) > 0:
                             time.sleep(0.5)
                             self.auto_conversation_round(self.auto_rounds, mentions)
-                    elif self.auto_mode and len(self.chat.agents) > 0:
+                    elif self.auto_mode and len(self.chat_service.list_agents()) > 0:
                         # Auto mode: agents automatically start discussing
                         time.sleep(0.5)
                         self.auto_conversation_round(self.auto_rounds)
@@ -504,7 +468,7 @@ def main(quick_start, language, auto):
             cli.add_preset_agent("davinci")
             cli.add_preset_agent("michelangelo")
             initial_msg = "你們對藝術與科學之間的關係有什麼看法？" if cli.language == 'zh' else "What are your thoughts on the relationship between art and science?"
-            cli.chat.add_message("System", initial_msg, is_human=True)
+            cli.chat_service.add_message("System", initial_msg, is_human=True)
         elif quick_start == "tech_team":
             msg = "載入科技團隊場景..." if cli.language == 'zh' else "Loading Tech Team scenario..."
             cli.print_system(msg)
@@ -512,7 +476,7 @@ def main(quick_start, language, auto):
             cli.add_preset_agent("designer")
             cli.add_preset_agent("product_manager")
             initial_msg = "讓我們討論如何改善應用程式的使用者體驗。" if cli.language == 'zh' else "Let's discuss how to improve our app's user experience."
-            cli.chat.add_message("System", initial_msg, is_human=True)
+            cli.chat_service.add_message("System", initial_msg, is_human=True)
         else:
             msg = f"未知的快速開始場景：{quick_start}" if cli.language == 'zh' else f"Unknown quick start: {quick_start}"
             cli.print_system(msg)
