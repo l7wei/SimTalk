@@ -266,11 +266,13 @@ export default function ChatRoom({ roomId, onBack, userProfileId }: ChatRoomProp
         .eq('id', roomId)
         .then();
 
-      generateAIMessage(roomId, agents, messages, room.room_type === 'festive', userProfile);
-
-      conversationIntervalRef.current = setInterval(() => {
+      if (room) {
         generateAIMessage(roomId, agents, messages, room.room_type === 'festive', userProfile);
-      }, 8000);
+
+        conversationIntervalRef.current = setInterval(() => {
+          generateAIMessage(roomId, agents, messages, room.room_type === 'festive', userProfile);
+        }, 8000);
+      }
     }
   }
 

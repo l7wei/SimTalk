@@ -18,7 +18,12 @@ if ! command -v docker &> /dev/null; then
 fi
 
 # Check if Docker Compose is installed
-if ! command -v docker-compose &> /dev/null && ! docker compose version &> /dev/null; then
+DOCKER_COMPOSE_CMD=""
+if command -v docker-compose &> /dev/null; then
+    DOCKER_COMPOSE_CMD="docker-compose"
+elif docker compose version &> /dev/null; then
+    DOCKER_COMPOSE_CMD="docker compose"
+else
     echo "❌ Docker Compose is not installed. Please install Docker Compose first."
     echo "   Visit: https://docs.docker.com/compose/install/"
     exit 1
@@ -51,11 +56,11 @@ echo ""
 
 # Build and start services
 echo "🏗️  Building Docker images (this may take a few minutes)..."
-docker-compose build
+$DOCKER_COMPOSE_CMD build
 
 echo ""
 echo "🚀 Starting services..."
-docker-compose up -d
+$DOCKER_COMPOSE_CMD up -d
 
 echo ""
 echo "⏳ Waiting for services to be ready..."
@@ -66,27 +71,27 @@ echo ""
 echo "🏥 Checking service health..."
 
 # Check MongoDB
-if docker-compose ps mongodb | grep -q "Up"; then
+if $DOCKER_COMPOSE_CMD ps mongodb | grep -q "Up"; then
     echo "✅ MongoDB is running"
 else
     echo "❌ MongoDB failed to start"
-    docker-compose logs mongodb
+    $DOCKER_COMPOSE_CMD logs mongodb
 fi
 
 # Check Backend
-if docker-compose ps backend | grep -q "Up"; then
+if $DOCKER_COMPOSE_CMD ps backend | grep -q "Up"; then
     echo "✅ Backend is running"
 else
     echo "❌ Backend failed to start"
-    docker-compose logs backend
+    $DOCKER_COMPOSE_CMD logs backend
 fi
 
 # Check Frontend
-if docker-compose ps frontend | grep -q "Up"; then
+if $DOCKER_COMPOSE_CMD ps frontend | grep -q "Up"; then
     echo "✅ Frontend is running"
 else
     echo "❌ Frontend failed to start"
-    docker-compose logs frontend
+    $DOCKER_COMPOSE_CMD logs frontend
 fi
 
 echo ""
@@ -99,10 +104,10 @@ echo "📚 API Docs:    http://localhost:8000/docs"
 echo "🗄️  MongoDB:     localhost:27017"
 echo ""
 echo "Useful commands:"
-echo "  docker-compose logs -f           # View all logs"
-echo "  docker-compose logs -f backend   # View backend logs"
-echo "  docker-compose logs -f frontend  # View frontend logs"
-echo "  docker-compose down              # Stop all services"
-echo "  docker-compose down -v           # Stop and remove data"
+echo "  $DOCKER_COMPOSE_CMD logs -f           # View all logs"
+echo "  $DOCKER_COMPOSE_CMD logs -f backend   # View backend logs"
+echo "  $DOCKER_COMPOSE_CMD logs -f frontend  # View frontend logs"
+echo "  $DOCKER_COMPOSE_CMD down              # Stop all services"
+echo "  $DOCKER_COMPOSE_CMD down -v           # Stop and remove data"
 echo ""
 echo "Happy chatting! 🎉"

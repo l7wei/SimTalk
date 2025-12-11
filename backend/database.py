@@ -9,10 +9,18 @@ from pymongo.errors import DuplicateKeyError
 from bson import ObjectId
 from datetime import datetime
 
-from .models import (
-    UserProfile, AIAgent, ChatRoom, RoomAgent, Message,
-    UserProfileCreate, AIAgentCreate, ChatRoomCreate, MessageCreate, RoomAgentCreate
-)
+try:
+    # Try relative import first (when used as a module)
+    from .models import (
+        UserProfile, AIAgent, ChatRoom, RoomAgent, Message,
+        UserProfileCreate, AIAgentCreate, ChatRoomCreate, MessageCreate, RoomAgentCreate
+    )
+except ImportError:
+    # Fallback to direct import (when run as main)
+    from models import (
+        UserProfile, AIAgent, ChatRoom, RoomAgent, Message,
+        UserProfileCreate, AIAgentCreate, ChatRoomCreate, MessageCreate, RoomAgentCreate
+    )
 
 
 class Database:
