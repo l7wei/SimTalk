@@ -3,7 +3,7 @@ Service Layer for Multi-Agent Chat
 Business logic and operations
 """
 
-from typing import List, Dict, Optional, Set
+from typing import List, Dict, Optional, Set, Tuple
 import random
 from .models import (
     Agent,
@@ -128,7 +128,7 @@ class ConversationService:
     def __init__(self, chat_service: ChatService):
         self.chat_service = chat_service
         
-    def conversation_round(self) -> List[tuple[str, str]]:
+    def conversation_round(self) -> List[Tuple[str, str]]:
         """
         Get responses from all agents in sequence.
         Returns list of (agent_name, response) tuples.
@@ -145,7 +145,7 @@ class ConversationService:
         rounds: int = 3,
         mentioned_agents: Optional[Set[str]] = None,
         username: str = "User"
-    ) -> List[tuple[str, str]]:
+    ) -> List[Tuple[str, str]]:
         """
         Run automatic conversation rounds with agents discussing among themselves.
         Returns list of (agent_name, response) tuples.
@@ -194,7 +194,7 @@ class ConversationService:
     def get_responses_for_mentioned_agents(
         self,
         mentioned_agents: Set[str]
-    ) -> List[tuple[str, str]]:
+    ) -> List[Tuple[str, str]]:
         """
         Get responses from mentioned agents.
         Returns list of (agent_name, response) tuples.

@@ -14,8 +14,13 @@ from dotenv import load_dotenv
 from colorama import init, Fore, Style
 from typing import List, Optional, Set
 
-# Import from core module
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Import from core module using relative import
+# If running from cli directory, add parent to path
+if __name__ == "__main__":
+    parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if parent_dir not in sys.path:
+        sys.path.insert(0, parent_dir)
+
 from core import (
     Agent, AgentPersonality, 
     AgentService, ChatService, ConversationService,
