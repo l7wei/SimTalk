@@ -36,8 +36,12 @@ fi
 
 # 檢查 OpenAI API Key
 if grep -q "your_openai_api_key_here" .env || grep -q "your_api_key_here" .env; then
-    echo "⚠️  警告: 請在 .env 文件中設置您的 OpenAI API Key"
-    echo "   編輯 .env 文件並設置 OPENAI_API_KEY=your_actual_key"
+    echo "⚠️  警告: .env 文件中使用的是佔位符 API Key"
+    echo "   請編輯 .env 文件並設置 OPENAI_API_KEY=your_actual_key"
+    read -p "按 Enter 繼續，或 Ctrl+C 取消..."
+elif ! grep -E "^OPENAI_API_KEY=sk-[A-Za-z0-9]{32,}" .env > /dev/null; then
+    echo "⚠️  警告: OpenAI API Key 格式可能無效"
+    echo "   API Key 應該以 'sk-' 開頭，並且至少 32 個字符"
     read -p "按 Enter 繼續，或 Ctrl+C 取消..."
 fi
 

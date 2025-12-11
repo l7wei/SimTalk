@@ -111,11 +111,15 @@ echo ""
 echo "5️⃣  檢查環境配置 (Checking environment configuration)"
 echo "----------------------------------------"
 if grep -q "your_openai_api_key_here" .env || grep -q "your_api_key_here" .env; then
-    echo -e "${YELLOW}⚠ OpenAI API Key not configured${NC}"
+    echo -e "${YELLOW}⚠ OpenAI API Key not configured (using placeholder)${NC}"
     echo "  Please set OPENAI_API_KEY in .env file"
     TESTS_FAILED=$((TESTS_FAILED + 1))
+elif ! grep -E "^OPENAI_API_KEY=sk-[A-Za-z0-9]{32,}" .env > /dev/null; then
+    echo -e "${YELLOW}⚠ OpenAI API Key format may be invalid${NC}"
+    echo "  API Key should start with 'sk-' and be at least 32 characters"
+    TESTS_FAILED=$((TESTS_FAILED + 1))
 else
-    echo -e "${GREEN}✓ OpenAI API Key configured${NC}"
+    echo -e "${GREEN}✓ OpenAI API Key configured and format looks valid${NC}"
     TESTS_PASSED=$((TESTS_PASSED + 1))
 fi
 echo ""

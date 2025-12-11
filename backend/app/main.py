@@ -29,9 +29,11 @@ app = FastAPI(
 )
 
 # CORS middleware - allow all origins for local development
+# ⚠️ SECURITY WARNING: For production, restrict to specific domains:
+# allow_origins=["https://yourdomain.com", "https://www.yourdomain.com"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # TODO: Restrict in production!
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
