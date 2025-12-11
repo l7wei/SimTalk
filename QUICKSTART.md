@@ -33,17 +33,24 @@ MODEL_NAME=gpt-3.5-turbo
 
 #### 文藝復興藝術家對話
 ```bash
-python chat_cli.py --quick-start renaissance
+python chat_cli.py --quick-start renaissance --language zh
 ```
 
 這會載入達文西和米開朗基羅，並開始一段預設的對話。
 
 #### 科技團隊討論
 ```bash
-python chat_cli.py --quick-start tech_team
+python chat_cli.py --quick-start tech_team --language zh --auto
 ```
 
-這會載入工程師、設計師和產品經理三個角色。
+這會載入工程師、設計師和產品經理三個角色，並開啟自動對話模式。
+
+#### 選擇語言
+```bash
+python chat_cli.py --language en  # 英文
+python chat_cli.py --language zh  # 中文（預設）
+python chat_cli.py --language ja  # 日文
+```
 
 ### 方式二: 從零開始
 
@@ -59,14 +66,24 @@ python chat_cli.py
 > /add michelangelo
 ```
 
-2. 開始對話：
+2. 開啟自動對話模式（agents 會在你發言後自動討論）：
 ```
-> Hello! What do you think about the relationship between art and science?
+> /auto on
 ```
 
-3. 讓特定 agent 回應：
+3. 開始對話並使用 @ 提及特定 agent：
+```
+> @"Leonardo da Vinci" 你對藝術與科學的關係有什麼看法？
+```
+
+4. 讓特定 agent 回應：
 ```
 > /next "Leonardo da Vinci"
+```
+
+5. 或者直接輸入訊息，agents 會自動開始討論：
+```
+> 我覺得藝術和科學都很重要
 ```
 
 4. 讓所有 agent 依序回應：
@@ -105,8 +122,16 @@ python chat_cli.py
 ### 對話控制
 - `/next <agent>` - 指定 agent 回應
 - `/round` - 所有 agents 輪流回應
+- `/auto [on|off]` - 開啟/關閉自動對話模式
 - `/history [count]` - 顯示歷史訊息
 - `/clear` - 清除對話歷史
+
+### 語言設定
+- `/language <code>` - 設定語言 (en=英文, zh=中文, ja=日文, es=西班牙文, fr=法文)
+
+### 提及功能
+- `@agent_name` - 在訊息中提及特定 agent，該 agent 會自動回應
+- `@"Agent Name With Spaces"` - 提及名稱中有空格的 agent
 
 ### 其他
 - `/help` - 顯示幫助訊息
@@ -114,49 +139,109 @@ python chat_cli.py
 
 ## 範例對話流程
 
+### 基本對話範例
+
 ```bash
-# 啟動程式
-$ python chat_cli.py
+# 啟動程式（中文介面）
+$ python chat_cli.py --language zh
 
 # 添加兩個藝術家
 > /add davinci
-[System] Added Leonardo da Vinci to the chat!
+[System] 已將 Leonardo da Vinci 加入聊天！
 
 > /add michelangelo
-[System] Added Michelangelo to the chat!
+[System] 已將 Michelangelo 加入聊天！
 
 # 查看當前的 agents
 > /agents
-[System] Active agents (2):
+[System] 活躍代理 (2):
   • Leonardo da Vinci - Renaissance polymath
   • Michelangelo - Renaissance sculptor and painter
 
-# 開始對話
-> What are your thoughts on the relationship between art and science?
-[You] User: What are your thoughts on the relationship between art and science?
+# 開啟自動對話模式
+> /auto on
+[System] 自動對話模式已開啟。代理將在您發送訊息後自動開始討論。
 
-# 讓達文西回應
-> /next "Leonardo da Vinci"
-[Agent] Leonardo da Vinci: Art and science are two sides of the same coin...
+# 使用 @ 提及特定 agent
+> @"Leonardo da Vinci" 你對藝術與科學的關係有什麼看法？
+[You] User: @"Leonardo da Vinci" 你對藝術與科學的關係有什麼看法？
+[Agent] Leonardo da Vinci: 藝術與科學是同一枚硬幣的兩面...
+[Agent] Michelangelo: 雖然達文西談論科學，但我相信藝術超越了...
+[Agent] Leonardo da Vinci: 的確，親愛的米開朗基羅...
 
-# 讓米開朗基羅回應
-> /next Michelangelo
-[Agent] Michelangelo: While I respect Leonardo's scientific pursuits...
+# agents 會自動討論幾輪後詢問你的意見
+[Agent] Michelangelo: @User 你有什麼想法？
 
-# 繼續對話
-> That's fascinating! How do you both approach creativity?
-
-# 讓兩位都回應
-> /round
-[Agent] Leonardo da Vinci: ...
-[Agent] Michelangelo: ...
+# 你可以隨時加入對話
+> 我認為兩者都很重要，需要平衡
+[You] User: 我認為兩者都很重要，需要平衡
+[Agent] Leonardo da Vinci: 說得好...
+[Agent] Michelangelo: 我同意...
 
 # 查看歷史
 > /history 5
 
 # 離開
 > /quit
+[System] 感謝聊天！再見！
 ```
+
+### 自動對話模式範例
+
+自動對話模式讓 agents 在你發言後自動開始討論，模擬真實的群組對話體驗：
+
+```bash
+# 使用 --auto 選項啟動
+$ python chat_cli.py --quick-start tech_team --language zh --auto
+
+[System] 載入科技團隊場景...
+[System] 已將 Alex Chen 加入聊天！
+[System] 已將 Maya Rodriguez 加入聊天！
+[System] 已將 Jordan Kim 加入聊天！
+
+# 直接輸入你的想法
+> 我們需要為移動用戶開發新功能
+[You] User: 我們需要為移動用戶開發新功能
+
+# agents 會自動開始討論（無需使用 /round）
+[Agent] Alex Chen: 從技術角度來看...
+[Agent] Maya Rodriguez: 我認為應該專注於...
+[Agent] Jordan Kim: 兩個觀點都很有價值...
+[Agent] Alex Chen: @Maya 你提到的使用者體驗很重要...
+[Agent] Maya Rodriguez: 是的，而且我們應該...
+
+# 討論幾輪後，agents 會詢問你的意見
+[Agent] Jordan Kim: @User 你有什麼想法？
+
+# 你隨時可以加入
+> 我同意 Maya 的看法，應該以移動優先
+[You] User: 我同意 Maya 的看法，應該以移動優先
+[Agent] Maya Rodriguez: 太好了！那麼我們可以...
+
+# 關閉自動模式
+> /auto off
+[System] 自動對話模式已關閉。
+```
+
+## 新功能說明
+
+### 🎯 @ 提及功能
+- 在訊息中使用 `@agent_name` 可以直接提及並觸發特定 agent 回應
+- 支援名稱中有空格的 agent：`@"Agent Name"`
+- agents 也會在對話中互相 @，使對話更自然
+- agents 會在討論一段時間後 @ 你，邀請你參與討論
+
+### 🤖 自動對話模式
+- 開啟後，agents 會在你發送訊息後自動開始討論
+- agents 會進行 2-3 輪的自動討論
+- 每輪有 1-3 個 agents 隨機參與
+- 未主動參與的 agents 也有 30% 機會隨機加入對話
+- 討論後有 60% 機會會詢問你的意見
+
+### 🌍 多語言支援
+- 支援 5 種語言：中文（zh）、英文（en）、日文（ja）、西班牙文（es）、法文（fr）
+- 使用 `--language` 選項啟動時設定，或使用 `/language` 指令切換
+- agents 會自動用選定的語言回應
 
 ## 進階使用：程式化使用
 
