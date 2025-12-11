@@ -11,6 +11,19 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
 
+# Default language
+DEFAULT_LANGUAGE = 'zh'
+
+# Language instruction mapping
+LANGUAGE_INSTRUCTIONS = {
+    'zh': 'Please respond in Traditional Chinese (繁體中文).',
+    'en': 'Please respond in English.',
+    'ja': 'Please respond in Japanese (日本語).',
+    'es': 'Please respond in Spanish (Español).',
+    'fr': 'Please respond in French (Français).'
+}
+
+
 @dataclass
 class AgentPersonality:
     """Defines an agent's personality and characteristics."""
@@ -69,6 +82,18 @@ class Agent:
         self.name = personality.name
         self.llm = ChatOpenAI(model=model_name, temperature=0.8)
         self.system_prompt = personality.get_system_prompt()
+        self.language = DEFAULT_LANGUAGE
+        
+    def set_language(self, language: str):
+        """Set the agent's language for responses."""
+        self.language = language
+        # Update system prompt with language instruction
+        lang_instruction = LANGUAGE_INSTRUCTIONS.get(
+            language, 
+            LANGUAGE_INSTRUCTIONS[DEFAULT_LANGUAGE]
+        )
+        
+        self.system_prompt = self.personality.get_system_prompt() + f"\n\n{lang_instruction}"
         
     def generate_response(self, conversation_history: List[ChatMessage]) -> str:
         """Generate a response based on conversation history."""
@@ -139,17 +164,26 @@ class AgentCreator:
     def __init__(self, model_name: str = "gpt-3.5-turbo"):
         self.llm = ChatOpenAI(model=model_name, temperature=0.7)
         
-    def create_agents(self, theme: str, count: int = 2) -> List[Agent]:
+    def create_agents(self, theme: str, count: int = 2, language: str = None) -> List[Agent]:
         """
         Create multiple agents based on a theme.
         
         Args:
             theme: The theme or scenario for the agents (e.g., "Renaissance artists", "Tech startup team")
             count: Number of agents to create
+            language: Language for the agent creation (defaults to DEFAULT_LANGUAGE)
             
         Returns:
             List of created agents
         """
+        if language is None:
+            language = DEFAULT_LANGUAGE
+            
+        lang_instruction = LANGUAGE_INSTRUCTIONS.get(
+            language,
+            LANGUAGE_INSTRUCTIONS[DEFAULT_LANGUAGE]
+        )
+        
         prompt = f"""Create {count} distinct character profiles for a group chat scenario about: {theme}
 
 For each character, provide:
@@ -168,7 +202,8 @@ BACKGROUND: [background]
 
 ---
 
-Make each character unique and interesting for conversation."""
+Make each character unique and interesting for conversation.
+{lang_instruction}"""
 
         response = self.llm.invoke([HumanMessage(content=prompt)])
         agents = self._parse_agent_profiles(response.content)
