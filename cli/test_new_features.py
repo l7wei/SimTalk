@@ -52,9 +52,8 @@ def test_language_support():
     
     cli = ChatCLI()
     
-    # Test language setting
-    for lang_code in ['en', 'zh', 'ja', 'es', 'fr']:
-        assert lang_code in LANGUAGES, f"Language code {lang_code} not in LANGUAGES"
+    # Test language setting for all supported languages
+    for lang_code in LANGUAGES.keys():
         cli.set_language(lang_code)
         assert cli.language == lang_code, f"Failed to set language to {lang_code}"
     
@@ -94,11 +93,12 @@ def test_cli_initialization():
     """Test CLI initialization."""
     print("\nTesting CLI initialization...")
     from chat_cli import ChatCLI
+    from multi_agent_chat import DEFAULT_LANGUAGE
     
     cli = ChatCLI()
     
     assert not cli.auto_mode, "Auto mode should be disabled by default"
-    assert cli.language == 'zh', "Default language should be zh"
+    assert cli.language == DEFAULT_LANGUAGE, f"Default language should be {DEFAULT_LANGUAGE}"
     assert cli.auto_rounds == 3, "Default auto rounds should be 3"
     
     print("✓ CLI initialization works correctly")

@@ -11,6 +11,9 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
 
+# Default language
+DEFAULT_LANGUAGE = 'zh'
+
 # Language instruction mapping
 LANGUAGE_INSTRUCTIONS = {
     'zh': 'Please respond in Traditional Chinese (繁體中文).',
@@ -79,7 +82,7 @@ class Agent:
         self.name = personality.name
         self.llm = ChatOpenAI(model=model_name, temperature=0.8)
         self.system_prompt = personality.get_system_prompt()
-        self.language = "zh"  # Default language
+        self.language = DEFAULT_LANGUAGE
         
     def set_language(self, language: str):
         """Set the agent's language for responses."""
@@ -87,7 +90,7 @@ class Agent:
         # Update system prompt with language instruction
         lang_instruction = LANGUAGE_INSTRUCTIONS.get(
             language, 
-            LANGUAGE_INSTRUCTIONS['zh']  # Default to Chinese
+            LANGUAGE_INSTRUCTIONS[DEFAULT_LANGUAGE]
         )
         
         self.system_prompt = self.personality.get_system_prompt() + f"\n\n{lang_instruction}"
@@ -161,21 +164,24 @@ class AgentCreator:
     def __init__(self, model_name: str = "gpt-3.5-turbo"):
         self.llm = ChatOpenAI(model=model_name, temperature=0.7)
         
-    def create_agents(self, theme: str, count: int = 2, language: str = "zh") -> List[Agent]:
+    def create_agents(self, theme: str, count: int = 2, language: str = None) -> List[Agent]:
         """
         Create multiple agents based on a theme.
         
         Args:
             theme: The theme or scenario for the agents (e.g., "Renaissance artists", "Tech startup team")
             count: Number of agents to create
-            language: Language for the agent creation
+            language: Language for the agent creation (defaults to DEFAULT_LANGUAGE)
             
         Returns:
             List of created agents
         """
+        if language is None:
+            language = DEFAULT_LANGUAGE
+            
         lang_instruction = LANGUAGE_INSTRUCTIONS.get(
             language,
-            LANGUAGE_INSTRUCTIONS['zh']  # Default to Chinese
+            LANGUAGE_INSTRUCTIONS[DEFAULT_LANGUAGE]
         )
         
         prompt = f"""Create {count} distinct character profiles for a group chat scenario about: {theme}

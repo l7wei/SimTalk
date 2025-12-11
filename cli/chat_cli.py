@@ -15,7 +15,8 @@ from colorama import init, Fore, Style
 from typing import List, Optional, Set
 from multi_agent_chat import (
     GroupChat, Agent, AgentPersonality, AgentCreator,
-    create_agent_from_preset, PREDEFINED_PERSONALITIES
+    create_agent_from_preset, PREDEFINED_PERSONALITIES,
+    DEFAULT_LANGUAGE
 )
 
 # Initialize colorama for colored terminal output
@@ -38,8 +39,9 @@ RANDOM_PARTICIPATION_CHANCE = 0.3  # 30% chance for inactive agents to join
 ASK_USER_CHANCE = 0.6  # 60% chance to ask user for input after discussion
 USER_MENTION_CHANCE = 0.7  # 70% chance to @ user when asking
 
-# Regex pattern for @ mentions: matches @"quoted name" or @unquoted_name
-MENTION_PATTERN = r'@"([^"]+)"|@(\S+)'
+# Regex pattern for @ mentions: matches @"quoted name" or @identifier
+# Identifiers can contain letters, numbers, underscores, and spaces (but not at start)
+MENTION_PATTERN = r'@"([^"]+)"|@([a-zA-Z_][\w\s]*?)(?=\s|$|[^\w\s])'
 
 
 class ChatCLI:
@@ -52,7 +54,7 @@ class ChatCLI:
         self.running = False
         self.auto_mode = False  # Auto conversation mode
         self.auto_rounds = 3  # Number of auto rounds before asking user
-        self.language = 'zh'  # Default language
+        self.language = DEFAULT_LANGUAGE
         self.username = os.getenv("USER", "User")
         
         # Color mapping for different speakers
@@ -253,10 +255,9 @@ Just type your message to join the conversation!
                 speakers = random.sample(agent_list, num_speakers)
             
             # Add some randomness - occasionally let inactive agents join
-            if random.random() < RANDOM_PARTICIPATION_CHANCE and len(agent_list) > len(speakers):
-                inactive = [a for a in agent_list if a not in speakers]
-                if inactive:
-                    speakers.append(random.choice(inactive))
+            inactive = [a for a in agent_list if a not in speakers]
+            if inactive and random.random() < RANDOM_PARTICIPATION_CHANCE:
+                speakers.append(random.choice(inactive))
             
             for agent_name in speakers:
                 try:
