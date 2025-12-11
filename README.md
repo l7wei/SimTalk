@@ -10,6 +10,10 @@
 - 💬 **CLI 介面**: 完整的命令列介面，方便操作
 - 👤 **隨時參與**: 用戶可以隨時加入對話
 - 📝 **預設角色**: 包含達文西、米開朗基羅、工程師、設計師等預設角色
+- 🎯 **@ 提及功能**: agents 可以互相 @ 並自動回應被提及
+- 🔄 **自動對話模式**: agents 會在用戶發言後自動開始討論
+- 🎲 **智能參與**: 未主動參與的 agents 也會隨機加入對話
+- 🌍 **多語言支援**: 支援中文、英文、日文、西班牙文、法文
 
 ## 安裝
 
@@ -38,16 +42,26 @@ cp .env.example .env
 python chat_cli.py
 ```
 
+### 帶選項啟動
+
+```bash
+# 中文介面 + 自動對話模式
+python chat_cli.py --language zh --auto
+
+# 英文介面
+python chat_cli.py --language en
+```
+
 ### 快速開始場景
 
 **文藝復興藝術家對話：**
 ```bash
-python chat_cli.py --quick-start renaissance
+python chat_cli.py --quick-start renaissance --language zh
 ```
 
-**科技團隊討論：**
+**科技團隊討論（自動模式）：**
 ```bash
-python chat_cli.py --quick-start tech_team
+python chat_cli.py --quick-start tech_team --language zh --auto
 ```
 
 ## CLI 指令
@@ -79,83 +93,133 @@ python chat_cli.py --quick-start tech_team
 
 - `/round` - 所有 agents 依序回應
 
+- `/auto [on|off]` - 開啟/關閉自動對話模式
+  - 開啟後，agents 會在你發送訊息後自動開始討論
+
 - `/history [count]` - 顯示最近的訊息歷史
   - 範例: `/history 20`
 
 - `/clear` - 清除對話歷史
 
+### 語言設定
+
+- `/language <code>` - 設定介面和 agents 的語言
+  - 可用語言: `en` (英文), `zh` (中文), `ja` (日文), `es` (西班牙文), `fr` (法文)
+  - 範例: `/language zh`
+
+### @ 提及功能
+
+直接在訊息中使用 @ 來提及 agents：
+- `@agent_name` - 提及單個 agent（agent 會自動回應）
+- `@"Agent Name"` - 提及名稱中有空格的 agent
+- 範例: `@davinci 你對這個問題有什麼看法？`
+
 ### 一般訊息
 
-直接輸入文字即可加入對話（不需要指令前綴）
+直接輸入文字即可加入對話（不需要指令前綴）。如果開啟自動模式，agents 會自動開始討論。
 
 ## 使用範例
 
-### 範例 1: 達文西和米開朗基羅的對話
+### 範例 1: 使用 @ 提及功能
 
 ```bash
-$ python chat_cli.py
+$ python chat_cli.py --language zh
+
+> /add davinci
+[System] 已將 Leonardo da Vinci 加入聊天！
+
+> /add michelangelo
+[System] 已將 Michelangelo 加入聊天！
+
+> @"Leonardo da Vinci" 你對藝術與科學的關係有什麼看法？
+[You] User: @"Leonardo da Vinci" 你對藝術與科學的關係有什麼看法？
+[Agent] Leonardo da Vinci: 藝術與科學在我看來是密不可分的...
+
+> @Michelangelo 你同意達文西的看法嗎？
+[You] User: @Michelangelo 你同意達文西的看法嗎？
+[Agent] Michelangelo: 雖然我尊重達文西的科學追求，但我相信藝術超越了...
+```
+
+### 範例 2: 自動對話模式
+
+```bash
+$ python chat_cli.py --language zh --auto
+
+> /add engineer
+[System] 已將 Alex Chen 加入聊天！
+
+> /add designer
+[System] 已將 Maya Rodriguez 加入聊天！
+
+> /add product_manager
+[System] 已將 Jordan Kim 加入聊天！
+
+> 我們需要為移動用戶開發新功能
+[You] User: 我們需要為移動用戶開發新功能
+
+# agents 自動開始討論（無需 /round）
+[Agent] Alex Chen: 從技術角度來看，我們可以...
+[Agent] Maya Rodriguez: 我認為應該專注於使用者體驗...
+[Agent] Jordan Kim: 兩個觀點都很有價值，我建議...
+[Agent] Alex Chen: @Maya 你提到的使用者體驗確實很重要...
+
+# 討論一段時間後，agents 會詢問你
+[Agent] Jordan Kim: @User 你有什麼想法？
+
+> 我同意 Maya 的看法，應該以移動優先
+[You] User: 我同意 Maya 的看法，應該以移動優先
+[Agent] Maya Rodriguez: 太好了！那麼我們可以從...
+[Agent] Alex Chen: 好的，我會開始研究技術實作...
+```
+
+### 範例 3: 自動創建科幻角色
+
+```bash
+$ python chat_cli.py --language zh
+
+> /create "星際大戰角色" 3
+[System] 正在為主題「星際大戰角色」創建 3 個代理...
+[System] 已創建代理：Luke Skywalker (Jedi Knight)
+[System] 已創建代理：Darth Vader (Sith Lord)
+[System] 已創建代理：Yoda (Jedi Master)
+
+> 關於原力最重要的教訓是什麼？
+[You] User: 關於原力最重要的教訓是什麼？
+
+> /round
+[Agent] Luke Skywalker: 我相信最重要的教訓是...
+[Agent] Darth Vader: 原力關乎力量...
+[Agent] Yoda: 耐心，你必須有...
+```
+
+### 範例 4: 多語言切換
+
+```bash
+# 以英文啟動
+$ python chat_cli.py --language en --auto
 
 > /add davinci
 [System] Added Leonardo da Vinci to the chat!
 
-> /add michelangelo
-[System] Added Michelangelo to the chat!
+> What is creativity?
+[You] User: What is creativity?
+[Agent] Leonardo da Vinci: Creativity is the bridge between imagination and reality...
 
-> What do you think about the relationship between art and science?
-[You] User: What do you think about the relationship between art and science?
+# 切換為中文
+> /language zh
+[System] 語言已設定為：中文
 
-> /next "Leonardo da Vinci"
-[Agent] Leonardo da Vinci: Art and science are inseparable companions in my view...
+> 創意是什麼？
+[You] User: 創意是什麼？
+[Agent] Leonardo da Vinci: 創意是想像力與現實之間的橋樑...
 
-> /next Michelangelo
-[Agent] Michelangelo: While Leonardo speaks of science, I believe art transcends...
+# 切換為日文
+> /language ja
+[System] 語言已設定為：日本語
 
-> /round
-[System] Starting conversation round...
-[Agent] Leonardo da Vinci: Indeed, dear Michelangelo...
-[Agent] Michelangelo: Your words remind me...
-```
-
-### 範例 2: 自動創建科幻角色
-
-```bash
-$ python chat_cli.py
-
-> /create "Star Wars characters" 3
-[System] Creating 3 agents for theme: Star Wars characters...
-[System] Created agent: Luke Skywalker (Jedi Knight)
-[System] Created agent: Darth Vader (Sith Lord)
-[System] Created agent: Yoda (Jedi Master)
-
-> What is the most important lesson about the Force?
-[You] User: What is the most important lesson about the Force?
-
-> /round
-[Agent] Luke Skywalker: I believe the most important lesson...
-[Agent] Darth Vader: The Force is about power...
-[Agent] Yoda: Patience, you must have...
-```
-
-### 範例 3: 工程師和設計師討論
-
-```bash
-$ python chat_cli.py --quick-start tech_team
-
-[System] Loading Tech Team scenario...
-[System] Added Alex Chen to the chat!
-[System] Added Maya Rodriguez to the chat!
-[System] Added Jordan Kim to the chat!
-
-> /round
-[Agent] Alex Chen: From a technical perspective...
-[Agent] Maya Rodriguez: I think we should focus on...
-[Agent] Jordan Kim: Both perspectives are valuable...
-
-> I think we should prioritize mobile responsiveness
-[You] User: I think we should prioritize mobile responsiveness
-
-> /next "Maya Rodriguez"
-[Agent] Maya Rodriguez: Absolutely! Mobile-first design...
+> 創造性とは何ですか？
+[You] User: 創造性とは何ですか？
+[Agent] Leonardo da Vinci: 創造性とは、想像力と現実の間の架け橋です...
 ```
 
 ## 應用場景
@@ -165,16 +229,17 @@ $ python chat_cli.py --quick-start tech_team
 3. **創意寫作**: 讓虛構角色互動，產生故事靈感
 4. **教育探討**: 讓不同學派的哲學家或科學家辯論
 5. **角色扮演**: 創建任何主題的角色進行互動
+6. **語言學習**: 使用不同語言與 agents 對話來練習語言能力
 
 ## 架構說明
 
 ### 核心組件
 
 - `AgentPersonality`: 定義 agent 的個性和特徵
-- `Agent`: AI agent 實體，基於 LangChain 的 ChatOpenAI
+- `Agent`: AI agent 實體，基於 LangChain 的 ChatOpenAI，支援多語言
 - `GroupChat`: 管理群組聊天和對話歷史
 - `AgentCreator`: 自動創建新的 agents
-- `ChatCLI`: 命令列介面
+- `ChatCLI`: 命令列介面，支援 @ 提及和自動對話模式
 
 ### 技術棧
 
